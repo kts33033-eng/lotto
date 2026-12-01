@@ -1,0 +1,1727 @@
+<!DOCTYPE html>
+<html lang="ko" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>로또 6/45 제1253회 AI 통계 예측 & 빅데이터 분석</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <!-- SheetJS (xlsx) CDN -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Inter"', '"Noto Sans KR"', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans KR', sans-serif;
+            background-color: #020617; /* slate-950 */
+            color: #f8fafc;
+        }
+
+        /* 동행복권 입체 로또 볼 */
+        .lotto-ball {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 9999px;
+            font-weight: 800;
+            color: #ffffff;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+            box-shadow: inset -2px -3px 6px rgba(0, 0, 0, 0.28), inset 2px 2px 5px rgba(255, 255, 255, 0.4), 0 3px 8px rgba(0, 0, 0, 0.35);
+            user-select: none;
+            flex-shrink: 0;
+        }
+
+        @keyframes ballPop {
+            0% { transform: scale(0.4) translateY(8px); opacity: 0; }
+            70% { transform: scale(1.12) translateY(-2px); opacity: 1; }
+            100% { transform: scale(1) translateY(0); opacity: 1; }
+        }
+
+        .animate-ball {
+            animation: ballPop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+            opacity: 0;
+        }
+
+        /* 커스텀 스크롤바 (다크모드) */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+
+        /* 레인지 슬라이더 스타일 */
+        input[type="range"] {
+            accent-color: #6366f1;
+        }
+
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-950 text-slate-100 antialiased selection:bg-indigo-500/30 selection:text-indigo-200">
+
+    <!-- 상단 헤더 & 네비게이션 -->
+    <header class="sticky top-0 z-40 bg-slate-950/85 backdrop-blur-xl border-b border-slate-800/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+                <!-- 브랜드 + 최신 회차 미니 표시 -->
+                <div class="flex items-center justify-between gap-4">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 via-blue-600 to-cyan-500 flex items-center justify-center text-white font-extrabold text-sm shadow-lg shadow-indigo-500/25">
+                            6/45
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white">로또 랩 <span class="text-indigo-400">AI</span></h1>
+                                <span id="badge-target-round" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">1253회 예측</span>
+                            </div>
+                            <p class="text-[11px] text-slate-400">1~<span id="header-total-draws">1,252</span>회 실제 빅데이터 기반 통계 분석</p>
+                        </div>
+                    </div>
+
+                    <!-- 엑셀 업로드 버튼 (모바일/데스크톱 공용) -->
+                    <div class="flex items-center gap-2">
+                        <input type="file" id="xlsx-upload-input" accept=".xlsx,.xls" class="hidden" onchange="handleExcelUpload(event)">
+                        <button onclick="document.getElementById('xlsx-upload-input').click()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold transition-all shadow-sm cursor-pointer">
+                            <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+                            <span class="hidden sm:inline">엑셀(.xlsx) 데이터 업데이트</span>
+                            <span class="sm:hidden">엑셀 업데이트</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 탭 네비게이션 -->
+                <nav class="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0 no-scrollbar">
+                    <button onclick="switchTab('predictor')" id="tab-btn-predictor" class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-1.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                        <span id="tab-label-predict">1253회 AI 예측기</span>
+                    </button>
+                    <button onclick="switchTab('dashboard')" id="tab-btn-dashboard" class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-1.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+                        빅데이터 통계
+                    </button>
+                    <button onclick="switchTab('analyzer')" id="tab-btn-analyzer" class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-1.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        내 번호 정밀 진단
+                    </button>
+                    <button onclick="switchTab('history')" id="tab-btn-history" class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-1.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        최근 내역 & 보관함
+                    </button>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- 메인 컨텐츠 -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- 상단 최신 당첨번호 배너 & KPI 4카드 -->
+        <section class="space-y-4">
+            <!-- 최신 회차 당첨번호 배너 -->
+            <div class="bg-gradient-to-r from-slate-900 via-indigo-950/60 to-slate-900 rounded-2xl border border-slate-800 p-4 sm:p-5 shadow-lg">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div>
+                        <span class="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-400 uppercase tracking-wider">
+                            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                            최신 확정 당첨번호
+                        </span>
+                        <h2 class="text-lg sm:text-xl font-extrabold text-white mt-0.5">제 <span id="banner-latest-round" class="text-indigo-400">1252</span>회 당첨 결과</h2>
+                    </div>
+                    <div id="banner-latest-balls" class="flex items-center gap-2 sm:gap-2.5 flex-wrap">
+                        <!-- JS로 동행복권 색상 공 렌더링 -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- 핵심 KPI 4카드 -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                <div class="bg-slate-900/90 rounded-2xl border border-slate-800 p-4 shadow-sm">
+                    <p class="text-xs font-medium text-slate-400">분석 대상 회차</p>
+                    <p id="kpi-rounds" class="text-xl sm:text-2xl font-extrabold text-white mt-1">1~1,252회</p>
+                    <p class="text-[11px] text-indigo-400 font-medium mt-1">누적 실제 추첨 데이터</p>
+                </div>
+
+                <div class="bg-slate-900/90 rounded-2xl border border-slate-800 p-4 shadow-sm">
+                    <p class="text-xs font-medium text-slate-400">역대 최다 출현 (HOT)</p>
+                    <div id="kpi-most-freq" class="flex items-center gap-2 mt-1">
+                        <!-- JS 렌더링 -->
+                    </div>
+                    <p id="kpi-most-freq-sub" class="text-[11px] text-rose-400 font-medium mt-1">보너스 제외 기준</p>
+                </div>
+
+                <div class="bg-slate-900/90 rounded-2xl border border-slate-800 p-4 shadow-sm">
+                    <p class="text-xs font-medium text-slate-400">최장기 미출현 (COLD)</p>
+                    <div id="kpi-longest-gap" class="flex items-center gap-2 mt-1">
+                        <!-- JS 렌더링 -->
+                    </div>
+                    <p id="kpi-longest-gap-sub" class="text-[11px] text-cyan-400 font-medium mt-1">반등 주목 번호</p>
+                </div>
+
+                <div class="bg-slate-900/90 rounded-2xl border border-slate-800 p-4 shadow-sm">
+                    <p class="text-xs font-medium text-slate-400">통계 골든존 비율</p>
+                    <p class="text-lg sm:text-xl font-extrabold text-emerald-400 mt-1">총합 77.6% <span class="text-slate-600 text-sm">/</span> AC 84.6%</p>
+                    <p class="text-[11px] text-slate-400 font-medium mt-1">합계 100~175 · AC값 7 이상</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- =================================================================== -->
+        <!-- 탭 1: 1253회차 AI 통계 예측기 -->
+        <!-- =================================================================== -->
+        <section id="tab-predictor" class="tab-panel space-y-6">
+            <!-- 5가지 예측 전략 프리셋 카드 -->
+            <div>
+                <h3 class="text-sm font-bold text-slate-300 mb-3 flex items-center gap-2">
+                    <span class="w-1.5 h-4 bg-indigo-500 rounded-full"></span>
+                    예측 전략 모델 선택
+                </h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3" id="strategy-cards">
+                    <button onclick="selectStrategy('balanced')" data-strategy="balanced" class="strategy-card text-left p-3.5 rounded-2xl border transition-all">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-xs font-extrabold text-indigo-400">STRATEGY 01</span>
+                            <span class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 font-bold">추천</span>
+                        </div>
+                        <p class="text-sm font-bold text-white">종합 밸런스 AI</p>
+                        <p class="text-[11px] text-slate-400 mt-1 leading-relaxed">전체빈도·최근50회·미출현·마르코프 전이 황금 균형</p>
+                    </button>
+
+                    <button onclick="selectStrategy('hot')" data-strategy="hot" class="strategy-card text-left p-3.5 rounded-2xl border transition-all">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-xs font-extrabold text-rose-400">STRATEGY 02</span>
+                        </div>
+                        <p class="text-sm font-bold text-white">HOT 추세 추종</p>
+                        <p class="text-[11px] text-slate-400 mt-1 leading-relaxed">최근 50/100회차 강세 번호(18, 27, 28, 38 등) 집중</p>
+                    </button>
+
+                    <button onclick="selectStrategy('cold')" data-strategy="cold" class="strategy-card text-left p-3.5 rounded-2xl border transition-all">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-xs font-extrabold text-cyan-400">STRATEGY 03</span>
+                        </div>
+                        <p class="text-sm font-bold text-white">COLD 미출현 반등</p>
+                        <p class="text-[11px] text-slate-400 mt-1 leading-relaxed">장기 미출현(17, 30, 3, 6, 15, 39 등) 평균회귀 가중</p>
+                    </button>
+
+                    <button onclick="selectStrategy('markov')" data-strategy="markov" class="strategy-card text-left p-3.5 rounded-2xl border transition-all">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-xs font-extrabold text-amber-400">STRATEGY 04</span>
+                        </div>
+                        <p class="text-sm font-bold text-white">직전회 마르코프 전이</p>
+                        <p class="text-[11px] text-slate-400 mt-1 leading-relaxed">1252회 직후 역대 출현 상위 + 이월수(1개 권장) 반영</p>
+                    </button>
+
+                    <button onclick="selectStrategy('custom')" data-strategy="custom" class="strategy-card text-left p-3.5 rounded-2xl border transition-all">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-xs font-extrabold text-emerald-400">STRATEGY 05</span>
+                        </div>
+                        <p class="text-sm font-bold text-white">커스텀 가중치 모델</p>
+                        <p class="text-[11px] text-slate-400 mt-1 leading-relaxed">4가지 핵심 통계 가중치 슬라이더를 직접 조절</p>
+                    </button>
+                </div>
+
+                <!-- 커스텀 가중치 슬라이더 패널 (custom 선택 시 표시) -->
+                <div id="custom-weights-panel" class="hidden mt-3 bg-slate-900/90 rounded-2xl border border-indigo-500/40 p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div>
+                        <div class="flex justify-between text-xs font-semibold mb-1.5">
+                            <span class="text-slate-300">전체 출현 빈도</span>
+                            <span id="w-all-val" class="text-indigo-400 font-bold">25%</span>
+                        </div>
+                        <input type="range" id="w-all" min="0" max="100" value="25" oninput="updateCustomWeights()" class="w-full">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs font-semibold mb-1.5">
+                            <span class="text-slate-300">최근 50회 추세</span>
+                            <span id="w-recent-val" class="text-rose-400 font-bold">30%</span>
+                        </div>
+                        <input type="range" id="w-recent" min="0" max="100" value="30" oninput="updateCustomWeights()" class="w-full">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs font-semibold mb-1.5">
+                            <span class="text-slate-300">미출현 반등 지수</span>
+                            <span id="w-gap-val" class="text-cyan-400 font-bold">20%</span>
+                        </div>
+                        <input type="range" id="w-gap" min="0" max="100" value="20" oninput="updateCustomWeights()" class="w-full">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs font-semibold mb-1.5">
+                            <span class="text-slate-300">마르코프 전이 점수</span>
+                            <span id="w-markov-val" class="text-amber-400 font-bold">25%</span>
+                        </div>
+                        <input type="range" id="w-markov" min="0" max="100" value="25" oninput="updateCustomWeights()" class="w-full">
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- 왼쪽: 고정수/제외수 & 골든존 필터 -->
+                <div class="lg:col-span-5 space-y-5">
+                    <div class="bg-slate-900/90 rounded-2xl border border-slate-800 p-5 shadow-sm">
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="text-sm font-bold text-white">고정수 / 제외수 설정</h3>
+                            <div class="inline-flex rounded-lg bg-slate-950 p-0.5 text-xs font-bold border border-slate-800">
+                                <button onclick="setPickMode('fixed')" id="btn-mode-fixed" class="px-2.5 py-1 rounded-md transition-all bg-emerald-600 text-white">
+                                    고정 (<span id="fixed-cnt">0</span>/5)
+                                </button>
+                                <button onclick="setPickMode('excluded')" id="btn-mode-excluded" class="px-2.5 py-1 rounded-md transition-all text-slate-400 hover:text-white">
+                                    제외 (<span id="excluded-cnt">0</span>)
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 45개 번호판 -->
+                        <div id="pred-number-grid" class="grid grid-cols-9 gap-1.5 mb-5">
+                            <!-- JS 렌더링 -->
+                        </div>
+
+                        <!-- 통계 골든존 필터 -->
+                        <div class="space-y-3 pt-4 border-t border-slate-800">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold text-slate-300">통계 골든존 필터</span>
+                                <button onclick="resetPredFilters()" class="text-[11px] font-semibold text-slate-400 hover:text-indigo-400">초기화</button>
+                            </div>
+
+                            <!-- 합계 구간 -->
+                            <div class="bg-slate-950/70 rounded-xl p-3 border border-slate-800/80">
+                                <label class="flex items-center justify-between cursor-pointer mb-2">
+                                    <span class="flex items-center gap-2 text-xs font-semibold text-slate-200">
+                                        <input type="checkbox" id="flt-sum-on" checked class="w-4 h-4 rounded bg-slate-800 border-slate-700 text-indigo-500">
+                                        총합 골든존 적용
+                                    </span>
+                                    <span class="text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full">역대 77.6%</span>
+                                </label>
+                                <div class="flex items-center gap-2">
+                                    <input type="number" id="flt-sum-min" value="100" min="21" max="255" class="w-full px-2.5 py-1.5 text-xs font-bold bg-slate-900 border border-slate-700 rounded-lg text-center text-white">
+                                    <span class="text-slate-500">~</span>
+                                    <input type="number" id="flt-sum-max" value="175" min="21" max="255" class="w-full px-2.5 py-1.5 text-xs font-bold bg-slate-900 border border-slate-700 rounded-lg text-center text-white">
+                                </div>
+                            </div>
+
+                            <!-- 체크박스 필터 3종 -->
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                <label class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-950/70 border border-slate-800/80 cursor-pointer">
+                                    <input type="checkbox" id="flt-ac-on" checked class="w-4 h-4 rounded bg-slate-800 border-slate-700 text-indigo-500">
+                                    <span class="text-xs font-semibold text-slate-300">AC값 7 이상</span>
+                                </label>
+                                <label class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-950/70 border border-slate-800/80 cursor-pointer">
+                                    <input type="checkbox" id="flt-oddeven-on" checked class="w-4 h-4 rounded bg-slate-800 border-slate-700 text-indigo-500">
+                                    <span class="text-xs font-semibold text-slate-300">극단 홀짝 제외</span>
+                                </label>
+                                <label class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-950/70 border border-slate-800/80 cursor-pointer">
+                                    <input type="checkbox" id="flt-consec3-on" checked class="w-4 h-4 rounded bg-slate-800 border-slate-700 text-indigo-500">
+                                    <span class="text-xs font-semibold text-slate-300">3연번 제외</span>
+                                </label>
+                            </div>
+
+                            <!-- 게임 수 선택 -->
+                            <div class="flex items-center justify-between gap-2 pt-1">
+                                <span class="text-xs font-semibold text-slate-400">생성 게임 수</span>
+                                <div class="flex items-center gap-1.5" id="game-count-group">
+                                    <button onclick="setGameCount(1)" data-cnt="1" class="cnt-btn px-3 py-1.5 rounded-lg text-xs font-bold border">1</button>
+                                    <button onclick="setGameCount(2)" data-cnt="2" class="cnt-btn px-3 py-1.5 rounded-lg text-xs font-bold border">2</button>
+                                    <button onclick="setGameCount(3)" data-cnt="3" class="cnt-btn px-3 py-1.5 rounded-lg text-xs font-bold border">3</button>
+                                    <button onclick="setGameCount(4)" data-cnt="4" class="cnt-btn px-3 py-1.5 rounded-lg text-xs font-bold border">4</button>
+                                    <button onclick="setGameCount(5)" data-cnt="5" class="cnt-btn px-3 py-1.5 rounded-lg text-xs font-bold border">5</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 생성 실행 버튼 -->
+                        <button onclick="generatePredictions()" class="mt-5 w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-indigo-600 via-blue-600 to-indigo-600 hover:from-indigo-500 hover:to-blue-500 text-white font-extrabold text-sm shadow-lg shadow-indigo-600/25 transition-all active:scale-[0.98] flex items-center justify-center gap-2">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                            <span id="btn-gen-label">1253회 예상번호 생성</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 오른쪽: 생성 결과 + 가중치 TOP 10 순위표 -->
+                <div class="lg:col-span-7 space-y-6">
+                    <!-- 생성 결과 카드 -->
+                    <div class="bg-slate-900/90 rounded-2xl border border-slate-800 p-5 shadow-sm">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                                <span class="w-1.5 h-4 bg-emerald-400 rounded-full"></span>
+                                AI 통계 예측 조합 결과
+                            </h3>
+                            <button onclick="copyAllPredictions()" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-indigo-300 border border-slate-700 transition-colors">
+                                전체 복사
+                            </button>
+                        </div>
+                        <div id="prediction-results" class="space-y-3">
+                            <!-- JS 렌더링 -->
+                        </div>
+                    </div>
+
+                    <!-- 번호별 1253회 종합 예측 가중치 TOP 10 -->
+                    <div class="bg-slate-900/90 rounded-2xl border border-slate-800 p-5 shadow-sm">
+                        <div class="flex items-center justify-between mb-3">
+                            <div>
+                                <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                                    <span class="w-1.5 h-4 bg-amber-400 rounded-full"></span>
+                                    선택 전략 기준 예측 가중치 TOP 10
+                                </h3>
+                                <p class="text-[11px] text-slate-400 mt-0.5">현재 선택된 전략 모델에서 가장 높은 점수를 기록한 유력 번호</p>
+                            </div>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse text-xs">
+                                <thead>
+                                    <tr class="border-b border-slate-800 text-slate-400">
+                                        <th class="py-2 px-2">순위</th>
+                                        <th class="py-2 px-2">번호</th>
+                                        <th class="py-2 px-2 text-right">예측 점수</th>
+                                        <th class="py-2 px-2 text-right">전체 출현</th>
+                                        <th class="py-2 px-2 text-right">최근 50회</th>
+                                        <th class="py-2 px-2 text-right">미출현</th>
+                                        <th class="py-2 px-2 text-right">전이 점수</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="top10-weights-body" class="divide-y divide-slate-800/60">
+                                    <!-- JS 렌더링 -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =================================================================== -->
+        <!-- 탭 2: 1~1252회 빅데이터 통계 대시보드 -->
+        <!-- =================================================================== -->
+        <section id="tab-dashboard" class="tab-panel hidden space-y-6">
+            <!-- 1~45 출현 빈도 막대 차트 -->
+            <div class="bg-slate-900/90 rounded-2xl border border-slate-800 p-5 shadow-sm">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
+                    <div>
+                        <h3 class="text-base font-bold text-white">1~45번 빅데이터 출현 분석</h3>
+                        <p class="text-xs text-slate-400">기간 및 지표를 전환하여 번호별 강세와 공백을 한눈에 확인하세요.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <select id="chart-metric-select" onchange="renderDashboardCharts()" class="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs font-bold text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="all">전체 1,252회 출현</option>
+                            <option value="r100">최근 100회 출현</option>
+                            <option value="r50">최근 50회 출현</option>
+                            <option value="bonus">보너스 출현 횟수</option>
+                            <option value="gap">현재 미출현 주수</option>
+                        </select>
+                        <div class="inline-flex rounded-xl bg-slate-950 p-1 border border-slate-800 text-xs font-bold">
+                            <button onclick="setChartSort('num')" id="sort-btn-num" class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white">번호순</button>
+                            <button onclick="setChartSort('val')" id="sort-btn-val" class="px-2.5 py-1 rounded-lg text-slate-400 hover:text-white">높은순</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="relative w-full h-72 sm:h-80">
+                    <canvas id="mainFreqChart"></canvas>
+                </div>
+            </div>
+
+            <!-- 총합 분포 히스토그램 + 구간별 도넛 -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <div class="lg:col-span-7 bg-slate-900/90 rounded-2xl border border-slate-800 p-5">
+                    <div class="flex items-center justify-between mb-3">
+                        <div>
+                            <h3 class="text-sm font-bold text-white">역대 당첨번호 총합 분포</h3>
+                            <p class="text-xs text-slate-400">역대 평균 138.3 · 골든존(100~175) 집중 구간</p>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-full bg-indigo-500/20 text-indigo-300 text-xs font-bold">평균 138.3</span>
+                    </div>
+                    <div class="relative h-60">
+                        <canvas id="sumHistChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-5 bg-slate-900/90 rounded-2xl border border-slate-800 p-5">
+                    <h3 class="text-sm font-bold text-white">색상 구간별 누적 출현 비율</h3>
+                    <p class="text-xs text-slate-400 mb-3">1~10 / 11~20 / 21~30 / 31~40 / 41~45</p>
+                    <div class="relative h-60 flex items-center justify-center">
+                        <canvas id="sectionPieChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 홀짝 / 고저 / AC값 분포 3종 차트 -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="bg-slate-900/90 rounded-2xl border border-slate-800 p-5">
+                    <h3 class="text-sm font-bold text-white mb-1">홀수 개수 분포 (0~6개)</h3>
+                    <p class="text-[11px] text-slate-400 mb-3">3:3(416회) > 4:2(332회) > 2:4(285회)</p>
+                    <div class="relative h-48"><canvas id="oddDistChart"></canvas></div>
+                </div>
+                <div class="bg-slate-900/90 rounded-2xl border border-slate-800 p-5">
+                    <h3 class="text-sm font-bold text-white mb-1">저번호(1~22) 개수 분포</h3>
+                    <p class="text-[11px] text-slate-400 mb-3">3:3(414회) > 2:4(315회) > 4:2(283회)</p>
+                    <div class="relative h-48"><canvas id="lowDistChart"></canvas></div>
+                </div>
+                <div class="bg-slate-900/90 rounded-2xl border border-slate-800 p-5">
+                    <h3 class="text-sm font-bold text-white mb-1">AC값(산술적 복잡도) 분포</h3>
+                    <p class="text-[11px] text-slate-400 mb-3">AC 7 이상 비중 84.6% (AC 8 최다)</p>
+                    <div class="relative h-48"><canvas id="acDistChart"></canvas></div>
+                </div>
+            </div>
+
+            <!-- 최다 동반 출현(궁합) TOP 12 & 1252회 직후 마르코프 전이 TOP 10 -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="bg-slate-900/90 rounded-2xl border border-slate-800 p-5">
+                    <h3 class="text-sm font-bold text-white mb-1">역대 최다 동반 출현(궁합) TOP 12</h3>
+                    <p class="text-xs text-slate-400 mb-4">같은 회차에 가장 자주 함께 등장한 번호 쌍</p>
+                    <div id="top-pairs-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                        <!-- JS 렌더링 -->
+                    </div>
+                </div>
+
+                <div class="bg-slate-900/90 rounded-2xl border border-slate-800 p-5">
+                    <h3 class="text-sm font-bold text-white mb-1"><span id="markov-card-round">1252</span>회 직후 마르코프 전이 TOP 10</h3>
+                    <p class="text-xs text-slate-400 mb-4">직전 당첨번호 출현 다음 회차에 가장 자주 이어진 번호</p>
+                    <div id="markov-top10-grid" class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                        <!-- JS 렌더링 -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =================================================================== -->
+        <!-- 탭 3: 내 번호 정밀 진단기 -->
+        <!-- =================================================================== -->
+        <section id="tab-analyzer" class="tab-panel hidden space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- 왼쪽: 6개 번호 선택 -->
+                <div class="lg:col-span-5 bg-slate-900/90 rounded-2xl border border-slate-800 p-5">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-sm font-bold text-white">진단할 6개 번호 선택</h3>
+                        <div class="flex gap-1.5">
+                            <button onclick="randomFillAnalyzer()" class="px-2.5 py-1 rounded-lg bg-indigo-600/20 text-indigo-300 hover:bg-indigo-600/30 text-xs font-bold">랜덤</button>
+                            <button onclick="clearAnalyzer()" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 text-xs font-bold">초기화</button>
+                        </div>
+                    </div>
+
+                    <div id="analyzer-preview" class="bg-slate-950 rounded-xl border border-slate-800 p-3.5 mb-4 flex items-center justify-center gap-2 min-h-[64px]">
+                        <!-- JS 렌더링 -->
+                    </div>
+
+                    <div id="analyzer-grid" class="grid grid-cols-9 gap-1.5">
+                        <!-- JS 렌더링 -->
+                    </div>
+                </div>
+
+                <!-- 오른쪽: 적합도 점수 & 상세 리포트 -->
+                <div class="lg:col-span-7 space-y-6">
+                    <div class="bg-slate-900/90 rounded-2xl border border-slate-800 p-5">
+                        <h3 class="text-sm font-bold text-white mb-4 flex items-center gap-2">
+                            <span class="w-1.5 h-4 bg-indigo-500 rounded-full"></span>
+                            역대 1,252회 분포 대비 정밀 진단 리포트
+                        </h3>
+                        <div id="analyzer-report-container">
+                            <!-- JS 렌더링 -->
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-900/90 rounded-2xl border border-slate-800 p-5">
+                        <h3 class="text-sm font-bold text-white mb-3 flex items-center gap-2">
+                            <span class="w-1.5 h-4 bg-cyan-400 rounded-full"></span>
+                            선택 번호 개별 빅데이터 지표
+                        </h3>
+                        <div id="analyzer-detail-table">
+                            <!-- JS 렌더링 -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =================================================================== -->
+        <!-- 탭 4: 최근 당첨 내역 & 내 저장 조합 보관함 -->
+        <!-- =================================================================== -->
+        <section id="tab-history" class="tab-panel hidden space-y-6">
+            <!-- 역대 당첨금 기록 카드 3개 -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="bg-slate-900/90 rounded-2xl border border-slate-800 p-4">
+                    <p class="text-xs font-semibold text-slate-400">역대 평균 1등 당첨금</p>
+                    <p id="prize-avg" class="text-xl font-extrabold text-emerald-400 mt-1">2,656,491,182원</p>
+                    <p class="text-[11px] text-slate-500 mt-1">1~1252회 누적 기준</p>
+                </div>
+                <div class="bg-slate-900/90 rounded-2xl border border-slate-800 p-4">
+                    <p class="text-xs font-semibold text-slate-400">역대 최고 1등 당첨금</p>
+                    <p id="prize-max" class="text-xl font-extrabold text-amber-400 mt-1">40,722,959,400원</p>
+                    <p id="prize-max-sub" class="text-[11px] text-slate-500 mt-1">제19회 (1명 독식)</p>
+                </div>
+                <div class="bg-slate-900/90 rounded-2xl border border-slate-800 p-4">
+                    <p class="text-xs font-semibold text-slate-400">역대 최다 1등 당첨자</p>
+                    <p id="prize-most-winners" class="text-xl font-extrabold text-indigo-400 mt-1">63명 (제1128회)</p>
+                    <p class="text-[11px] text-slate-500 mt-1">1인당 약 4.19억원</p>
+                </div>
+            </div>
+
+            <!-- 내 저장 조합 보관함 (localStorage) -->
+            <div class="bg-slate-900/90 rounded-2xl border border-slate-800 p-5">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                        <span class="w-1.5 h-4 bg-emerald-400 rounded-full"></span>
+                        내 저장 조합 보관함 <span id="vault-count" class="px-2 py-0.5 rounded-full bg-slate-800 text-xs text-emerald-400">0</span>
+                    </h3>
+                    <div class="flex gap-2">
+                        <button onclick="copyVaultAll()" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300">전체 복사</button>
+                        <button onclick="clearVault()" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400">전체 비우기</button>
+                    </div>
+                </div>
+                <div id="vault-list" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <!-- JS 렌더링 -->
+                </div>
+            </div>
+
+            <!-- 최근 20회 실제 당첨 내역 테이블 -->
+            <div class="bg-slate-900/90 rounded-2xl border border-slate-800 overflow-hidden">
+                <div class="p-5 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h3 class="text-sm font-bold text-white">최근 20회 실제 당첨 내역</h3>
+                        <p class="text-xs text-slate-400">회차 또는 번호로 검색할 수 있습니다.</p>
+                    </div>
+                    <input type="text" id="history-search" oninput="renderRecentHistory()" placeholder="회차 또는 번호 검색 (예: 1252, 18)" class="px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 w-full sm:w-64">
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                        <thead class="bg-slate-950/80 text-slate-400 border-b border-slate-800">
+                            <tr>
+                                <th class="py-3 px-4 font-bold">회차</th>
+                                <th class="py-3 px-4 font-bold">당첨번호 6개 + 보너스</th>
+                                <th class="py-3 px-4 font-bold text-center">합계</th>
+                                <th class="py-3 px-4 font-bold text-right">1등 당첨자</th>
+                                <th class="py-3 px-4 font-bold text-right">1등 당첨금</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recent-history-body" class="divide-y divide-slate-800/60">
+                            <!-- JS 렌더링 -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 하단 푸터 (면책 조항) -->
+    <footer class="border-t border-slate-800/80 bg-slate-950 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 text-center">
+            <p class="text-xs text-slate-500">
+                본 서비스는 1~1252회 실제 통계 데이터를 분석한 참고용 도구이며, 로또는 매 회차 독립 시행이므로 당첨을 보장하지 않습니다.
+            </p>
+        </div>
+    </footer>
+
+    <!-- 토스트 알림 컨테이너 -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- =================================================================== -->
+    <!-- 자바스크립트: 내장 실제 데이터 & 통계/예측/차트/엑셀 파싱 엔진 -->
+    <!-- =================================================================== -->
+    <script>
+        // ===================================================================
+        // 1. 필수 내장 실제 데이터 (1회~1252회 엑셀 분석 결과)
+        // ===================================================================
+        const DATA = {
+            latestRound: 1252,
+            latestNums: [9, 19, 23, 28, 33, 44],
+            latestBonus: 43,
+            totalDraws: 1252,
+            freqAll: [172, 158, 172, 164, 155, 166, 171, 159, 138, 163, 169, 180, 184, 174, 170, 173, 171, 183, 173, 172, 168, 148, 152, 169, 155, 166, 184, 161, 157, 158, 171, 147, 176, 188, 164, 166, 174, 175, 168, 175, 151, 161, 167, 167, 177],
+            freqBonus: [34, 36, 32, 35, 25, 35, 32, 26, 28, 29, 26, 28, 28, 24, 26, 30, 33, 19, 22, 30, 25, 22, 21, 34, 24, 32, 33, 26, 18, 32, 32, 34, 32, 24, 31, 25, 26, 30, 25, 22, 19, 25, 36, 24, 22],
+            freq100: [14, 11, 14, 12, 11, 12, 14, 13, 15, 10, 11, 12, 18, 9, 14, 19, 10, 17, 14, 13, 10, 12, 16, 16, 15, 11, 21, 19, 13, 11, 15, 12, 11, 11, 12, 12, 13, 20, 14, 12, 11, 16, 9, 13, 12],
+            freq50: [8, 7, 5, 6, 4, 5, 4, 6, 6, 6, 6, 3, 10, 5, 8, 9, 5, 12, 8, 6, 4, 8, 8, 7, 7, 4, 11, 11, 6, 5, 10, 6, 4, 7, 6, 6, 4, 11, 5, 4, 6, 10, 5, 9, 7],
+            gaps: [2, 3, 22, 7, 2, 17, 11, 5, 0, 10, 3, 16, 8, 1, 17, 3, 26, 1, 0, 12, 5, 5, 0, 6, 3, 8, 2, 0, 1, 24, 10, 7, 0, 3, 3, 4, 15, 4, 17, 1, 10, 4, 9, 0, 1],
+            transScore: [140, 114, 133, 137, 107, 127, 140, 116, 123, 129, 124, 138, 159, 131, 127, 126, 140, 136, 141, 133, 130, 106, 113, 124, 120, 125, 149, 121, 118, 124, 115, 105, 150, 155, 122, 117, 132, 132, 125, 127, 136, 125, 111, 129, 134],
+            sections: [1618, 1749, 1618, 1704, 823],
+            sumHist: [37, 101, 203, 314, 271, 216, 84, 26],
+            oddDist: [17, 84, 285, 416, 332, 99, 19],
+            lowDist: [17, 113, 315, 414, 283, 94, 16],
+            acDist: { 2: 3, 3: 4, 4: 24, 5: 42, 6: 120, 7: 177, 8: 433, 9: 220, 10: 229 },
+            consecDist: [603, 493, 134, 20, 2],
+            carryoverDist: [482, 532, 211, 24, 2],
+            topPairs: [[11, 21, 34], [33, 40, 33], [37, 40, 31], [6, 38, 31], [1, 28, 31], [10, 31, 31], [12, 24, 31], [24, 27, 30], [34, 42, 30], [19, 21, 29], [14, 15, 29], [3, 13, 29]],
+            recent20: [
+                [1252,9,19,23,28,33,44,43,"16 명","1,759,099,758 원"],
+                [1251,14,18,19,29,40,45,1,"14 명","2,068,843,286 원"],
+                [1250,1,5,18,23,27,28,8,"9 명","3,103,164,459 원"],
+                [1249,2,11,16,25,34,35,14,"14 명","2,025,045,509 원"],
+                [1248,16,18,27,36,38,42,22,"15 명","1,933,658,450 원"],
+                [1247,8,14,21,22,42,45,24,"8 명","3,637,439,250 원"],
+                [1246,16,22,23,24,27,28,6,"16 명","1,881,025,430 원"],
+                [1245,4,5,25,28,32,42,12,"10 명","3,006,515,775 원"],
+                [1244,1,13,18,26,34,38,25,"18 명","1,604,686,625 원"],
+                [1243,9,18,24,38,43,44,35,"12 명","2,592,525,282 원"],
+                [1242,2,4,10,16,31,41,9,"9 명","3,281,029,250 원"],
+                [1241,7,13,16,23,24,43,9,"18 명","1,628,391,980 원"],
+                [1240,11,13,19,20,31,44,27,"16 명","1,791,817,758 원"],
+                [1239,11,13,22,32,33,36,8,"13 명","2,214,789,375 원"],
+                [1238,2,13,18,32,38,42,22,"23 명","1,197,258,718 원"],
+                [1237,10,20,23,34,37,40,36,"23 명","1,214,932,680 원"],
+                [1236,12,18,21,29,34,38,10,"11 명","2,441,919,375 원"],
+                [1235,6,7,11,15,39,43,20,"9 명","3,090,961,625 원"],
+                [1234,1,15,19,31,35,43,27,"18 명","1,595,129,563 원"],
+                [1233,2,7,20,25,37,40,29,"31 명","837,965,396 원"]
+            ]
+        };
+
+        // ===================================================================
+        // 2. 앱 전역 상태
+        // ===================================================================
+        let currentStrategy = 'balanced';
+        let pickMode = 'fixed';
+        let fixedSet = new Set();
+        let excludedSet = new Set();
+        let gameCount = 5;
+        let currentPredictions = [];
+        let analyzerSet = new Set();
+        let chartSortMode = 'num';
+        let chartInstances = {};
+
+        const VAULT_KEY = 'lotto_lab_ai_vault_v1';
+        let vaultGames = [];
+
+        // ===================================================================
+        // 3. 유틸리티 함수
+        // ===================================================================
+        function getBallColor(n) {
+            if (n <= 10) return '#fbc400';
+            if (n <= 20) return '#69c8f2';
+            if (n <= 30) return '#ff7272';
+            if (n <= 40) return '#aaaaaa';
+            return '#b0d840';
+        }
+
+        function createBallHTML(n, size = 'w-9 h-9 text-sm', delay = null) {
+            const anim = delay !== null ? `animate-ball` : '';
+            const styleDelay = delay !== null ? `animation-delay:${delay}ms;` : '';
+            return `<span class="lotto-ball ${size} ${anim}" style="background-color:${getBallColor(n)}; ${styleDelay}">${n}</span>`;
+        }
+
+        function showToast(msg, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const el = document.createElement('div');
+            const color = type === 'success' ? 'bg-emerald-600' : type === 'error' ? 'bg-rose-600' : 'bg-indigo-600';
+            el.className = `${color} text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl shadow-xl transition-all duration-300 translate-y-2 opacity-0`;
+            el.textContent = msg;
+            container.appendChild(el);
+            requestAnimationFrame(() => el.classList.remove('translate-y-2', 'opacity-0'));
+            setTimeout(() => {
+                el.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => el.remove(), 300);
+            }, 2600);
+        }
+
+        function copyText(text) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast('클립보드에 복사되었습니다.', 'success');
+            } catch (e) {
+                showToast('복사에 실패했습니다.', 'error');
+            }
+            document.body.removeChild(ta);
+        }
+
+        function normalizeArray(arr) {
+            const min = Math.min(...arr);
+            const max = Math.max(...arr);
+            if (max === min) return arr.map(() => 0.5);
+            return arr.map(v => (v - min) / (max - min));
+        }
+
+        function analyzeCombo(nums) {
+            const sorted = [...nums].sort((a, b) => a - b);
+            const sum = sorted.reduce((a, b) => a + b, 0);
+            const odd = sorted.filter(n => n % 2 !== 0).length;
+            const even = 6 - odd;
+            const low = sorted.filter(n => n <= 22).length;
+            const high = 6 - low;
+
+            // 연속번호 쌍 및 3연번 체크
+            let consecPairs = 0;
+            let hasConsec3 = false;
+            for (let i = 0; i < sorted.length - 1; i++) {
+                if (sorted[i + 1] - sorted[i] === 1) consecPairs++;
+                if (i < sorted.length - 2 && sorted[i + 1] - sorted[i] === 1 && sorted[i + 2] - sorted[i + 1] === 1) {
+                    hasConsec3 = true;
+                }
+            }
+
+            // AC값
+            const diffs = new Set();
+            for (let i = 0; i < 6; i++) {
+                for (let j = i + 1; j < 6; j++) {
+                    diffs.add(sorted[j] - sorted[i]);
+                }
+            }
+            const ac = diffs.size - 5;
+
+            // 구간 분포
+            const sec = [0, 0, 0, 0, 0];
+            sorted.forEach(n => {
+                if (n <= 10) sec[0]++;
+                else if (n <= 20) sec[1]++;
+                else if (n <= 30) sec[2]++;
+                else if (n <= 40) sec[3]++;
+                else sec[4]++;
+            });
+            const usedSections = sec.filter(c => c > 0).length;
+
+            // 직전 회차 이월수 개수
+            const latestSet = new Set(DATA.latestNums);
+            const carryover = sorted.filter(n => latestSet.has(n)).length;
+
+            // 통계 적합도 점수 (0~100점)
+            let score = 100;
+            if (sum < 100 || sum > 175) score -= Math.min(25, Math.abs(sum - 138) * 0.45);
+            if (ac < 7) score -= (7 - ac) * 8;
+            if (odd === 0 || odd === 6) score -= 18;
+            else if (odd === 1 || odd === 5) score -= 7;
+            if (low === 0 || low === 6) score -= 15;
+            else if (low === 1 || low === 5) score -= 5;
+            if (hasConsec3) score -= 15;
+            if (usedSections < 3) score -= 10;
+            if (carryover >= 3) score -= 8;
+            score = Math.max(15, Math.min(100, Math.round(score)));
+
+            return { sorted, sum, odd, even, low, high, consecPairs, hasConsec3, ac, sec, usedSections, carryover, score };
+        }
+
+        // ===================================================================
+        // 4. 상단 배너 & KPI 갱신
+        // ===================================================================
+        function renderHeaderAndKPI() {
+            const targetRound = DATA.latestRound + 1;
+            document.getElementById('badge-target-round').textContent = `${targetRound}회 예측`;
+            document.getElementById('header-total-draws').textContent = DATA.totalDraws.toLocaleString();
+            document.getElementById('tab-label-predict').textContent = `${targetRound}회 AI 예측기`;
+            document.getElementById('btn-gen-label').textContent = `${targetRound}회 예상번호 생성`;
+            document.getElementById('banner-latest-round').textContent = DATA.latestRound;
+            document.getElementById('kpi-rounds').textContent = `1~${DATA.totalDraws.toLocaleString()}회`;
+            document.getElementById('markov-card-round').textContent = DATA.latestRound;
+
+            // 최신 당첨번호 공
+            const ballsHtml = DATA.latestNums.map(n => createBallHTML(n, 'w-9 h-9 sm:w-10 sm:h-10 text-sm')).join('')
+                + `<span class="text-slate-500 font-extrabold mx-1">+</span>`
+                + createBallHTML(DATA.latestBonus, 'w-9 h-9 sm:w-10 sm:h-10 text-sm ring-2 ring-amber-400/60');
+            document.getElementById('banner-latest-balls').innerHTML = ballsHtml;
+
+            // 최다 출현
+            let maxFreq = -1, maxFreqNum = 1;
+            DATA.freqAll.forEach((v, i) => { if (v > maxFreq) { maxFreq = v; maxFreqNum = i + 1; } });
+            document.getElementById('kpi-most-freq').innerHTML = `${createBallHTML(maxFreqNum, 'w-8 h-8 text-xs')} <span class="text-xl font-extrabold text-white">${maxFreq}회</span>`;
+
+            // 최장 미출현
+            let maxGap = -1, maxGapNum = 1;
+            DATA.gaps.forEach((v, i) => { if (v > maxGap) { maxGap = v; maxGapNum = i + 1; } });
+            document.getElementById('kpi-longest-gap').innerHTML = `${createBallHTML(maxGapNum, 'w-8 h-8 text-xs')} <span class="text-xl font-extrabold text-white">${maxGap}주</span>`;
+        }
+
+        // ===================================================================
+        // 5. 탭 전환
+        // ===================================================================
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+            document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.className = 'tab-btn whitespace-nowrap px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-1.5 text-slate-400 hover:text-white hover:bg-slate-800/80';
+            });
+            const active = document.getElementById(`tab-btn-${tabId}`);
+            active.className = 'tab-btn whitespace-nowrap px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-1.5 bg-indigo-600 text-white shadow-md shadow-indigo-600/25';
+
+            if (tabId === 'dashboard') {
+                renderDashboardCharts();
+                renderDashboardCards();
+            } else if (tabId === 'analyzer') {
+                renderAnalyzer();
+            } else if (tabId === 'history') {
+                renderVault();
+                renderRecentHistory();
+            }
+        }
+
+        // ===================================================================
+        // 6. 탭 1: AI 통계 예측기 로직
+        // ===================================================================
+        function getStrategyWeights() {
+            if (currentStrategy === 'balanced') return { all: 0.25, recent: 0.30, gap: 0.20, markov: 0.25 };
+            if (currentStrategy === 'hot') return { all: 0.20, recent: 0.65, gap: 0.05, markov: 0.10 };
+            if (currentStrategy === 'cold') return { all: 0.15, recent: 0.05, gap: 0.70, markov: 0.10 };
+            if (currentStrategy === 'markov') return { all: 0.10, recent: 0.15, gap: 0.10, markov: 0.65 };
+
+            // custom
+            const a = Number(document.getElementById('w-all').value);
+            const r = Number(document.getElementById('w-recent').value);
+            const g = Number(document.getElementById('w-gap').value);
+            const m = Number(document.getElementById('w-markov').value);
+            const total = a + r + g + m || 1;
+            return { all: a / total, recent: r / total, gap: g / total, markov: m / total };
+        }
+
+        function computeNumberScores() {
+            const w = getStrategyWeights();
+            const nAll = normalizeArray(DATA.freqAll);
+            const nRec = normalizeArray(DATA.freq50.map((v, i) => v * 0.65 + DATA.freq100[i] * 0.35));
+            const nGap = normalizeArray(DATA.gaps);
+            const nMar = normalizeArray(DATA.transScore);
+
+            const scores = [];
+            for (let i = 0; i < 45; i++) {
+                const raw = (nAll[i] * w.all) + (nRec[i] * w.recent) + (nGap[i] * w.gap) + (nMar[i] * w.markov);
+                // 기본 바닥 확률 0.18 보장하여 극단적 쏠림 방지
+                const weight = 0.18 + raw * 1.82;
+                scores.push({
+                    num: i + 1,
+                    score: Math.round(raw * 1000) / 10,
+                    weight
+                });
+            }
+            return scores;
+        }
+
+        function selectStrategy(strategy) {
+            currentStrategy = strategy;
+            document.querySelectorAll('.strategy-card').forEach(card => {
+                const isSel = card.dataset.strategy === strategy;
+                if (isSel) {
+                    card.className = 'strategy-card text-left p-3.5 rounded-2xl border border-indigo-500 bg-indigo-950/50 ring-1 ring-indigo-500/50 transition-all shadow-md';
+                } else {
+                    card.className = 'strategy-card text-left p-3.5 rounded-2xl border border-slate-800 bg-slate-900/80 hover:border-slate-700 transition-all';
+                }
+            });
+            document.getElementById('custom-weights-panel').classList.toggle('hidden', strategy !== 'custom');
+            renderTop10Weights();
+        }
+
+        function updateCustomWeights() {
+            const a = Number(document.getElementById('w-all').value);
+            const r = Number(document.getElementById('w-recent').value);
+            const g = Number(document.getElementById('w-gap').value);
+            const m = Number(document.getElementById('w-markov').value);
+            const sum = a + r + g + m || 1;
+            document.getElementById('w-all-val').textContent = `${Math.round(a / sum * 100)}%`;
+            document.getElementById('w-recent-val').textContent = `${Math.round(r / sum * 100)}%`;
+            document.getElementById('w-gap-val').textContent = `${Math.round(g / sum * 100)}%`;
+            document.getElementById('w-markov-val').textContent = `${Math.round(m / sum * 100)}%`;
+            renderTop10Weights();
+        }
+
+        function renderTop10Weights() {
+            const list = computeNumberScores().sort((a, b) => b.score - a.score).slice(0, 10);
+            const tbody = document.getElementById('top10-weights-body');
+            tbody.innerHTML = list.map((item, idx) => {
+                const i = item.num - 1;
+                return `
+                    <tr class="hover:bg-slate-800/40">
+                        <td class="py-2 px-2 font-extrabold ${idx < 3 ? 'text-amber-400' : 'text-slate-400'}">${idx + 1}</td>
+                        <td class="py-2 px-2">${createBallHTML(item.num, 'w-7 h-7 text-xs')}</td>
+                        <td class="py-2 px-2 text-right font-extrabold text-indigo-400">${item.score.toFixed(1)}</td>
+                        <td class="py-2 px-2 text-right text-slate-300">${DATA.freqAll[i]}회</td>
+                        <td class="py-2 px-2 text-right text-rose-300 font-semibold">${DATA.freq50[i]}회</td>
+                        <td class="py-2 px-2 text-right text-cyan-300 font-semibold">${DATA.gaps[i]}주</td>
+                        <td class="py-2 px-2 text-right text-amber-300">${DATA.transScore[i]}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function setPickMode(mode) {
+            pickMode = mode;
+            const bFix = document.getElementById('btn-mode-fixed');
+            const bExc = document.getElementById('btn-mode-excluded');
+            if (mode === 'fixed') {
+                bFix.className = 'px-2.5 py-1 rounded-md transition-all bg-emerald-600 text-white';
+                bExc.className = 'px-2.5 py-1 rounded-md transition-all text-slate-400 hover:text-white';
+            } else {
+                bExc.className = 'px-2.5 py-1 rounded-md transition-all bg-rose-600 text-white';
+                bFix.className = 'px-2.5 py-1 rounded-md transition-all text-slate-400 hover:text-white';
+            }
+        }
+
+        function renderPredGrid() {
+            const grid = document.getElementById('pred-number-grid');
+            let html = '';
+            for (let i = 1; i <= 45; i++) {
+                let cls = 'h-8 rounded-lg text-xs font-bold border transition-all flex items-center justify-center cursor-pointer ';
+                if (fixedSet.has(i)) {
+                    cls += 'bg-emerald-500/20 text-emerald-300 border-emerald-500 ring-1 ring-emerald-500/50';
+                } else if (excludedSet.has(i)) {
+                    cls += 'bg-rose-500/15 text-rose-400 border-rose-500/60 line-through';
+                } else {
+                    cls += 'bg-slate-950 text-slate-300 border-slate-800 hover:border-indigo-500/60';
+                }
+                html += `<button type="button" onclick="togglePredNum(${i})" class="${cls}">${excludedSet.has(i) ? '✕' : i}</button>`;
+            }
+            grid.innerHTML = html;
+            document.getElementById('fixed-cnt').textContent = fixedSet.size;
+            document.getElementById('excluded-cnt').textContent = excludedSet.size;
+        }
+
+        function togglePredNum(n) {
+            if (pickMode === 'fixed') {
+                if (fixedSet.has(n)) fixedSet.delete(n);
+                else {
+                    if (fixedSet.size >= 5) return showToast('고정수는 최대 5개까지 선택 가능합니다.', 'error');
+                    excludedSet.delete(n);
+                    fixedSet.add(n);
+                }
+            } else {
+                if (excludedSet.has(n)) excludedSet.delete(n);
+                else {
+                    if (45 - excludedSet.size <= 6) return showToast('최소 6개 번호는 남아있어야 합니다.', 'error');
+                    fixedSet.delete(n);
+                    excludedSet.add(n);
+                }
+            }
+            renderPredGrid();
+        }
+
+        function setGameCount(cnt) {
+            gameCount = cnt;
+            document.querySelectorAll('.cnt-btn').forEach(b => {
+                if (Number(b.dataset.cnt) === cnt) {
+                    b.className = 'cnt-btn px-3 py-1.5 rounded-lg text-xs font-bold border border-indigo-500 bg-indigo-600 text-white';
+                } else {
+                    b.className = 'cnt-btn px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-700 bg-slate-950 text-slate-400 hover:text-white';
+                }
+            });
+        }
+
+        function resetPredFilters() {
+            fixedSet.clear();
+            excludedSet.clear();
+            document.getElementById('flt-sum-on').checked = true;
+            document.getElementById('flt-sum-min').value = 100;
+            document.getElementById('flt-sum-max').value = 175;
+            document.getElementById('flt-ac-on').checked = true;
+            document.getElementById('flt-oddeven-on').checked = true;
+            document.getElementById('flt-consec3-on').checked = true;
+            setGameCount(5);
+            renderPredGrid();
+            showToast('필터가 초기화되었습니다.');
+        }
+
+        function weightedPick(poolWithWeights, count) {
+            const pool = poolWithWeights.map(x => ({ ...x }));
+            const picked = [];
+            for (let k = 0; k < count; k++) {
+                const totalW = pool.reduce((s, x) => s + x.weight, 0);
+                let r = Math.random() * totalW;
+                let idx = 0;
+                for (let i = 0; i < pool.length; i++) {
+                    r -= pool[i].weight;
+                    if (r <= 0) { idx = i; break; }
+                }
+                picked.push(pool[idx].num);
+                pool.splice(idx, 1);
+            }
+            return picked;
+        }
+
+        function generatePredictions() {
+            const sumOn = document.getElementById('flt-sum-on').checked;
+            const sumMin = parseInt(document.getElementById('flt-sum-min').value, 10) || 21;
+            const sumMax = parseInt(document.getElementById('flt-sum-max').value, 10) || 255;
+            const acOn = document.getElementById('flt-ac-on').checked;
+            const oeOn = document.getElementById('flt-oddeven-on').checked;
+            const c3On = document.getElementById('flt-consec3-on').checked;
+
+            const scores = computeNumberScores();
+            const pool = scores.filter(s => !fixedSet.has(s.num) && !excludedSet.has(s.num));
+            const need = 6 - fixedSet.size;
+            if (pool.length < need) return showToast('선택 가능한 번호가 부족합니다.', 'error');
+
+            const results = [];
+            const seenKeys = new Set();
+
+            for (let g = 0; g < gameCount; g++) {
+                let best = null;
+                for (let attempt = 0; attempt < 2500; attempt++) {
+                    const picked = [...fixedSet, ...weightedPick(pool, need)].sort((a, b) => a - b);
+                    const key = picked.join(',');
+                    if (seenKeys.has(key)) continue;
+
+                    const st = analyzeCombo(picked);
+                    if (sumOn && (st.sum < sumMin || st.sum > sumMax)) continue;
+                    if (acOn && st.ac < 7) continue;
+                    if (oeOn && (st.odd === 0 || st.odd === 6)) continue;
+                    if (c3On && st.hasConsec3) continue;
+
+                    best = picked;
+                    seenKeys.add(key);
+                    break;
+                }
+                if (best) results.push(best);
+            }
+
+            if (results.length === 0) {
+                return showToast('조건이 너무 까다롭습니다. 필터를 조금 완화해 보세요.', 'error');
+            }
+
+            currentPredictions = results;
+            renderPredictions();
+        }
+
+        function renderPredictions() {
+            const container = document.getElementById('prediction-results');
+            const labels = ['A', 'B', 'C', 'D', 'E'];
+            container.innerHTML = currentPredictions.map((nums, idx) => {
+                const st = analyzeCombo(nums);
+                const balls = nums.map((n, bi) => createBallHTML(n, 'w-9 h-9 sm:w-10 sm:h-10 text-sm', bi * 50)).join('');
+                const scoreColor = st.score >= 85 ? 'text-emerald-400 bg-emerald-500/15 border-emerald-500/30' : 'text-amber-400 bg-amber-500/15 border-amber-500/30';
+                return `
+                    <div class="p-3.5 rounded-xl bg-slate-950/80 border border-slate-800 hover:border-indigo-500/40 transition-all">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div class="flex items-center gap-3">
+                                <span class="w-7 h-7 rounded-lg bg-indigo-500/20 text-indigo-300 font-extrabold text-xs flex items-center justify-center flex-shrink-0">${labels[idx] || idx + 1}</span>
+                                <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">${balls}</div>
+                            </div>
+                            <div class="flex items-center gap-1.5 self-end sm:self-center">
+                                <span class="px-2 py-1 rounded-lg text-[11px] font-extrabold border ${scoreColor}">적합도 ${st.score}점</span>
+                                <button onclick="sendToAnalyzer(${idx}, 'pred')" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 hover:bg-indigo-600 text-slate-200 transition-colors">진단</button>
+                                <button onclick="saveToVault(${idx})" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-600/20 hover:bg-emerald-600 text-emerald-300 hover:text-white transition-colors">보관</button>
+                                <button onclick="copyText('${nums.join(', ')}')" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-300 transition-colors">복사</button>
+                            </div>
+                        </div>
+                        <div class="mt-2.5 pt-2 border-t border-slate-800/80 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-400">
+                            <span>총합 <strong class="text-slate-200">${st.sum}</strong></span>
+                            <span>홀짝 <strong class="text-slate-200">${st.odd}:${st.even}</strong></span>
+                            <span>고저 <strong class="text-slate-200">${st.low}:${st.high}</strong></span>
+                            <span>AC값 <strong class="text-slate-200">${st.ac}</strong></span>
+                            <span>${DATA.latestRound}회 이월 <strong class="text-indigo-400">${st.carryover}개</strong></span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function copyAllPredictions() {
+            if (!currentPredictions.length) return;
+            const txt = currentPredictions.map((g, i) => `${i + 1}게임: ${g.join(', ')}`).join('\n');
+            copyText(txt);
+        }
+
+        // ===================================================================
+        // 7. 탭 2: 빅데이터 통계 대시보드
+        // ===================================================================
+        function setChartSort(mode) {
+            chartSortMode = mode;
+            document.getElementById('sort-btn-num').className = mode === 'num' ? 'px-2.5 py-1 rounded-lg bg-indigo-600 text-white' : 'px-2.5 py-1 rounded-lg text-slate-400 hover:text-white';
+            document.getElementById('sort-btn-val').className = mode === 'val' ? 'px-2.5 py-1 rounded-lg bg-indigo-600 text-white' : 'px-2.5 py-1 rounded-lg text-slate-400 hover:text-white';
+            renderDashboardCharts();
+        }
+
+        function renderDashboardCharts() {
+            const metric = document.getElementById('chart-metric-select').value;
+            let rawArr = DATA.freqAll;
+            let unit = '회';
+            if (metric === 'r100') rawArr = DATA.freq100;
+            else if (metric === 'r50') rawArr = DATA.freq50;
+            else if (metric === 'bonus') rawArr = DATA.freqBonus;
+            else if (metric === 'gap') { rawArr = DATA.gaps; unit = '주'; }
+
+            let items = rawArr.map((v, i) => ({ num: i + 1, val: v }));
+            if (chartSortMode === 'val') items.sort((a, b) => b.val - a.val || a.num - b.num);
+
+            const commonGridColor = 'rgba(148, 163, 184, 0.1)';
+            const commonTickColor = '#94a3b8';
+
+            // 1. 메인 빈도 차트
+            if (chartInstances.main) chartInstances.main.destroy();
+            chartInstances.main = new Chart(document.getElementById('mainFreqChart'), {
+                type: 'bar',
+                data: {
+                    labels: items.map(x => x.num),
+                    datasets: [{
+                        data: items.map(x => x.val),
+                        backgroundColor: items.map(x => getBallColor(x.num)),
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: { callbacks: { title: it => `${it[0].label}번`, label: it => `${it.raw}${unit}` } }
+                    },
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: commonGridColor }, ticks: { color: commonTickColor, font: { size: 11 } } },
+                        x: { grid: { display: false }, ticks: { color: commonTickColor, font: { size: 10, weight: 'bold' } } }
+                    }
+                }
+            });
+
+            // 2. 총합 분포
+            if (chartInstances.sum) chartInstances.sum.destroy();
+            chartInstances.sum = new Chart(document.getElementById('sumHistChart'), {
+                type: 'bar',
+                data: {
+                    labels: ['<80', '80~99', '100~119', '120~139', '140~159', '160~179', '180~199', '200+'],
+                    datasets: [{
+                        data: DATA.sumHist,
+                        backgroundColor: ['#475569', '#475569', '#6366f1', '#4f46e5', '#4f46e5', '#6366f1', '#475569', '#475569'],
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: commonGridColor }, ticks: { color: commonTickColor } },
+                        x: { grid: { display: false }, ticks: { color: commonTickColor, font: { size: 11 } } }
+                    }
+                }
+            });
+
+            // 3. 구간별 도넛
+            if (chartInstances.sec) chartInstances.sec.destroy();
+            chartInstances.sec = new Chart(document.getElementById('sectionPieChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['1~10', '11~20', '21~30', '31~40', '41~45'],
+                    datasets: [{
+                        data: DATA.sections,
+                        backgroundColor: ['#fbc400', '#69c8f2', '#ff7272', '#aaaaaa', '#b0d840'],
+                        borderColor: '#0f172a',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false, cutout: '62%',
+                    plugins: { legend: { position: 'right', labels: { color: '#cbd5e1', boxWidth: 12, font: { size: 11 } } } }
+                }
+            });
+
+            // 4. 홀짝 분포
+            if (chartInstances.odd) chartInstances.odd.destroy();
+            chartInstances.odd = new Chart(document.getElementById('oddDistChart'), {
+                type: 'bar',
+                data: {
+                    labels: ['0:6', '1:5', '2:4', '3:3', '4:2', '5:1', '6:0'],
+                    datasets: [{ data: DATA.oddDist, backgroundColor: '#818cf8', borderRadius: 5 }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
+                    scales: { y: { grid: { color: commonGridColor }, ticks: { color: commonTickColor } }, x: { grid: { display: false }, ticks: { color: commonTickColor } } }
+                }
+            });
+
+            // 5. 고저 분포
+            if (chartInstances.low) chartInstances.low.destroy();
+            chartInstances.low = new Chart(document.getElementById('lowDistChart'), {
+                type: 'bar',
+                data: {
+                    labels: ['0:6', '1:5', '2:4', '3:3', '4:2', '5:1', '6:0'],
+                    datasets: [{ data: DATA.lowDist, backgroundColor: '#38bdf8', borderRadius: 5 }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
+                    scales: { y: { grid: { color: commonGridColor }, ticks: { color: commonTickColor } }, x: { grid: { display: false }, ticks: { color: commonTickColor } } }
+                }
+            });
+
+            // 6. AC값 분포
+            if (chartInstances.ac) chartInstances.ac.destroy();
+            const acKeys = Object.keys(DATA.acDist).map(Number).sort((a, b) => a - b);
+            chartInstances.ac = new Chart(document.getElementById('acDistChart'), {
+                type: 'bar',
+                data: {
+                    labels: acKeys.map(k => `AC ${k}`),
+                    datasets: [{
+                        data: acKeys.map(k => DATA.acDist[k]),
+                        backgroundColor: acKeys.map(k => k >= 7 ? '#34d399' : '#64748b'),
+                        borderRadius: 5
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
+                    scales: { y: { grid: { color: commonGridColor }, ticks: { color: commonTickColor } }, x: { grid: { display: false }, ticks: { color: commonTickColor, font: { size: 10 } } } }
+                }
+            });
+        }
+
+        function renderDashboardCards() {
+            // 최다 동반 출현 TOP 12
+            document.getElementById('top-pairs-grid').innerHTML = DATA.topPairs.map(pair => `
+                <div class="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800 flex items-center justify-between">
+                    <div class="flex items-center gap-1.5">
+                        ${createBallHTML(pair[0], 'w-7 h-7 text-xs')}
+                        ${createBallHTML(pair[1], 'w-7 h-7 text-xs')}
+                    </div>
+                    <span class="text-xs font-extrabold text-indigo-400">${pair[2]}회</span>
+                </div>
+            `).join('');
+
+            // 마르코프 전이 TOP 10
+            const topMarkov = DATA.transScore.map((s, i) => ({ num: i + 1, score: s }))
+                .sort((a, b) => b.score - a.score).slice(0, 10);
+            document.getElementById('markov-top10-grid').innerHTML = topMarkov.map((item, idx) => `
+                <div class="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800 flex flex-col items-center">
+                    <span class="text-[10px] font-bold text-slate-500 mb-1">#${idx + 1}</span>
+                    ${createBallHTML(item.num, 'w-8 h-8 text-xs')}
+                    <span class="mt-1.5 text-xs font-extrabold text-amber-400">${item.score}점</span>
+                </div>
+            `).join('');
+        }
+
+        // ===================================================================
+        // 8. 탭 3: 내 번호 정밀 진단기
+        // ===================================================================
+        function renderAnalyzer() {
+            const grid = document.getElementById('analyzer-grid');
+            let html = '';
+            for (let i = 1; i <= 45; i++) {
+                const sel = analyzerSet.has(i);
+                const cls = sel
+                    ? 'h-9 rounded-lg text-xs font-extrabold text-white shadow-md scale-105 transition-all cursor-pointer flex items-center justify-center'
+                    : 'h-9 rounded-lg text-xs font-bold bg-slate-950 text-slate-300 border border-slate-800 hover:border-indigo-500 transition-all cursor-pointer flex items-center justify-center';
+                const style = sel ? `style="background-color:${getBallColor(i)};"` : '';
+                html += `<button type="button" onclick="toggleAnalyzerNum(${i})" class="${cls}" ${style}>${i}</button>`;
+            }
+            grid.innerHTML = html;
+
+            const sorted = [...analyzerSet].sort((a, b) => a - b);
+            const preview = document.getElementById('analyzer-preview');
+            if (sorted.length === 0) {
+                preview.innerHTML = `<span class="text-xs text-slate-500">아래 번호판에서 6개 번호를 선택하세요 (0/6)</span>`;
+            } else {
+                const balls = sorted.map(n => createBallHTML(n, 'w-10 h-10 text-sm')).join('');
+                const blanks = Array(6 - sorted.length).fill('<span class="w-10 h-10 rounded-full border-2 border-dashed border-slate-700 inline-flex items-center justify-center text-xs text-slate-600 font-bold">?</span>').join('');
+                preview.innerHTML = balls + blanks;
+            }
+
+            const reportEl = document.getElementById('analyzer-report-container');
+            const detailEl = document.getElementById('analyzer-detail-table');
+
+            if (sorted.length < 6) {
+                reportEl.innerHTML = `<div class="py-10 text-center text-xs text-slate-500">6개 번호를 모두 선택하면 역대 1,252회 분포 대비 정밀 진단 리포트가 표시됩니다.</div>`;
+                detailEl.innerHTML = `<div class="py-8 text-center text-xs text-slate-500">번호 6개를 선택해 주세요.</div>`;
+                return;
+            }
+
+            const st = analyzeCombo(sorted);
+            const checks = [
+                { label: '총합 (권장 100~175)', val: `${st.sum}`, pass: st.sum >= 100 && st.sum <= 175 },
+                { label: 'AC값 (권장 7 이상)', val: `${st.ac}`, pass: st.ac >= 7 },
+                { label: '홀짝 비율 (극단 제외)', val: `${st.odd} : ${st.even}`, pass: st.odd >= 1 && st.odd <= 5 },
+                { label: '고저 비율 (1~22 : 23~45)', val: `${st.low} : ${st.high}`, pass: st.low >= 1 && st.low <= 5 },
+                { label: '연속번호 (3연번 제외)', val: `${st.consecPairs}쌍`, pass: !st.hasConsec3 },
+                { label: '구간 분산 (3개 구간 이상)', val: `${st.usedSections}개 구간`, pass: st.usedSections >= 3 },
+                { label: `${DATA.latestRound}회 이월수 (0~2개 권장)`, val: `${st.carryover}개`, pass: st.carryover <= 2 }
+            ];
+
+            const barColor = st.score >= 85 ? 'bg-emerald-500' : st.score >= 65 ? 'bg-amber-500' : 'bg-rose-500';
+            reportEl.innerHTML = `
+                <div class="mb-5 p-4 rounded-xl bg-slate-950 border border-slate-800">
+                    <div class="flex items-end justify-between mb-2">
+                        <div>
+                            <p class="text-xs text-slate-400">역대 분포 기준 통계 적합도 점수</p>
+                            <p class="text-3xl font-extrabold text-white mt-0.5">${st.score}<span class="text-sm text-slate-400 font-semibold"> / 100점</span></p>
+                        </div>
+                        <span class="px-3 py-1 rounded-full text-xs font-extrabold ${st.score >= 85 ? 'bg-emerald-500/20 text-emerald-400' : st.score >= 65 ? 'bg-amber-500/20 text-amber-400' : 'bg-rose-500/20 text-rose-400'}">
+                            ${st.score >= 85 ? '최상급 밸런스' : st.score >= 65 ? '양호한 조합' : '극단 패턴 주의'}
+                        </span>
+                    </div>
+                    <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+                        <div class="h-full ${barColor} rounded-full transition-all duration-500" style="width:${st.score}%"></div>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    ${checks.map(c => `
+                        <div class="flex items-center justify-between p-3 rounded-xl bg-slate-950/70 border border-slate-800">
+                            <div>
+                                <p class="text-[11px] text-slate-400">${c.label}</p>
+                                <p class="text-sm font-extrabold text-white mt-0.5">${c.val}</p>
+                            </div>
+                            <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold ${c.pass ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'bg-amber-500/20 text-amber-400 border border-amber-500/30'}">
+                                ${c.pass ? 'PASS' : 'WARN'}
+                            </span>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+
+            // 선택 6개 번호 중 TOP 12 궁합 쌍 포함 여부 확인
+            const includedPairs = DATA.topPairs.filter(p => analyzerSet.has(p[0]) && analyzerSet.has(p[1]));
+            const pairNote = includedPairs.length
+                ? `<div class="mb-3 p-2.5 rounded-xl bg-indigo-500/15 border border-indigo-500/30 text-xs text-indigo-300 font-semibold">포함된 역대 최다 궁합 쌍: ${includedPairs.map(p => `[${p[0]}, ${p[1]}] (${p[2]}회)`).join(', ')}</div>`
+                : `<div class="mb-3 p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-400">역대 최다 궁합 TOP 12 쌍은 포함되어 있지 않습니다.</div>`;
+
+            detailEl.innerHTML = pairNote + `
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead>
+                            <tr class="border-b border-slate-800 text-slate-400">
+                                <th class="py-2 px-2">번호</th>
+                                <th class="py-2 px-2 text-right">역대 출현</th>
+                                <th class="py-2 px-2 text-right">최근 50회</th>
+                                <th class="py-2 px-2 text-right">미출현 주수</th>
+                                <th class="py-2 px-2 text-right">마르코프 전이</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-800/60">
+                            ${sorted.map(n => {
+                                const i = n - 1;
+                                return `
+                                    <tr>
+                                        <td class="py-2 px-2">${createBallHTML(n, 'w-7 h-7 text-xs')}</td>
+                                        <td class="py-2 px-2 text-right font-bold text-slate-200">${DATA.freqAll[i]}회</td>
+                                        <td class="py-2 px-2 text-right font-semibold text-rose-300">${DATA.freq50[i]}회</td>
+                                        <td class="py-2 px-2 text-right font-semibold text-cyan-300">${DATA.gaps[i]}주</td>
+                                        <td class="py-2 px-2 text-right font-semibold text-amber-300">${DATA.transScore[i]}점</td>
+                                    </tr>
+                                `;
+                            }).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+        }
+
+        function toggleAnalyzerNum(n) {
+            if (analyzerSet.has(n)) analyzerSet.delete(n);
+            else {
+                if (analyzerSet.size >= 6) return showToast('번호는 최대 6개까지 선택 가능합니다.', 'error');
+                analyzerSet.add(n);
+            }
+            renderAnalyzer();
+        }
+
+        function randomFillAnalyzer() {
+            const pool = Array.from({ length: 45 }, (_, i) => i + 1);
+            const picked = [];
+            for (let i = 0; i < 6; i++) picked.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+            analyzerSet = new Set(picked);
+            renderAnalyzer();
+        }
+
+        function clearAnalyzer() {
+            analyzerSet.clear();
+            renderAnalyzer();
+        }
+
+        function sendToAnalyzer(idx, src) {
+            const nums = src === 'pred' ? currentPredictions[idx] : vaultGames[idx];
+            if (!nums) return;
+            analyzerSet = new Set(nums);
+            switchTab('analyzer');
+            showToast('선택한 조합을 정밀 진단기로 불러왔습니다.');
+        }
+
+        // ===================================================================
+        // 9. 탭 4: 최근 20회 내역 & localStorage 보관함
+        // ===================================================================
+        function loadVault() {
+            try {
+                const raw = localStorage.getItem(VAULT_KEY);
+                vaultGames = raw ? JSON.parse(raw) : [];
+            } catch (e) {
+                vaultGames = [];
+            }
+        }
+
+        function persistVault() {
+            try { localStorage.setItem(VAULT_KEY, JSON.stringify(vaultGames)); } catch (e) {}
+        }
+
+        function saveToVault(idx) {
+            const nums = currentPredictions[idx];
+            if (!nums) return;
+            const key = nums.join(',');
+            if (vaultGames.some(g => g.join(',') === key)) return showToast('이미 보관함에 저장된 조합입니다.');
+            vaultGames.unshift([...nums]);
+            persistVault();
+            renderVault();
+            showToast('내 보관함에 저장되었습니다.', 'success');
+        }
+
+        function deleteFromVault(idx) {
+            vaultGames.splice(idx, 1);
+            persistVault();
+            renderVault();
+        }
+
+        function clearVault() {
+            if (!vaultGames.length) return;
+            vaultGames = [];
+            persistVault();
+            renderVault();
+            showToast('보관함을 비웠습니다.');
+        }
+
+        function copyVaultAll() {
+            if (!vaultGames.length) return showToast('보관된 조합이 없습니다.', 'error');
+            copyText(vaultGames.map((g, i) => `보관 ${i + 1}: ${g.join(', ')}`).join('\n'));
+        }
+
+        function renderVault() {
+            document.getElementById('vault-count').textContent = vaultGames.length;
+            const el = document.getElementById('vault-list');
+            if (!vaultGames.length) {
+                el.innerHTML = `<p class="col-span-full text-center py-6 text-xs text-slate-500">예측기에서 마음에 드는 조합의 '보관' 버튼을 눌러 저장해 보세요.</p>`;
+                return;
+            }
+            el.innerHTML = vaultGames.map((nums, idx) => `
+                <div class="p-3 rounded-xl bg-slate-950/80 border border-slate-800 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-1.5 flex-wrap">${nums.map(n => createBallHTML(n, 'w-8 h-8 text-xs')).join('')}</div>
+                    <div class="flex items-center gap-1">
+                        <button onclick="sendToAnalyzer(${idx}, 'vault')" class="px-2 py-1 rounded text-[11px] font-bold text-indigo-400 hover:bg-indigo-500/10">진단</button>
+                        <button onclick="copyText('${nums.join(', ')}')" class="px-2 py-1 rounded text-[11px] font-bold text-slate-300 hover:bg-slate-800">복사</button>
+                        <button onclick="deleteFromVault(${idx})" class="px-2 py-1 rounded text-[11px] font-bold text-rose-400 hover:bg-rose-500/10">삭제</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderRecentHistory() {
+            const q = (document.getElementById('history-search').value || '').trim();
+            const filtered = DATA.recent20.filter(row => {
+                if (!q) return true;
+                return String(row[0]).includes(q) || row.slice(1, 8).some(n => String(n) === q);
+            });
+
+            const tbody = document.getElementById('recent-history-body');
+            if (!filtered.length) {
+                tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-xs text-slate-500">검색 결과가 없습니다.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(r => {
+                const nums = r.slice(1, 7);
+                const sum = nums.reduce((a, b) => a + b, 0);
+                return `
+                    <tr class="hover:bg-slate-800/40 transition-colors">
+                        <td class="py-3 px-4 font-extrabold text-indigo-400 whitespace-nowrap">${r[0]}회</td>
+                        <td class="py-3 px-4">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                ${nums.map(n => createBallHTML(n, 'w-7 h-7 text-xs')).join('')}
+                                <span class="text-slate-500 font-bold mx-0.5">+</span>
+                                ${createBallHTML(r[7], 'w-7 h-7 text-xs')}
+                            </div>
+                        </td>
+                        <td class="py-3 px-4 text-center font-bold text-slate-300">${sum}</td>
+                        <td class="py-3 px-4 text-right font-semibold text-slate-300 whitespace-nowrap">${r[8]}</td>
+                        <td class="py-3 px-4 text-right font-bold text-emerald-400 whitespace-nowrap">${r[9]}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // ===================================================================
+        // 10. SheetJS 엑셀(.xlsx) 업로드 & 전체 통계 실시간 재계산
+        // ===================================================================
+        function handleExcelUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+                    const sheet = wb.Sheets[wb.SheetNames[0]];
+                    const rows = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+
+                    // 동행복권 엑셀 포맷 자동 감지 (회차 + 6개 번호 + 보너스)
+                    const parsedDraws = [];
+                    for (const row of rows) {
+                        if (!Array.isArray(row) || row.length < 8) continue;
+                        // 숫자만 추출하여 회차와 7개 번호(1~45) 탐색
+                        const nums = row.map(c => (typeof c === 'number' ? c : parseInt(String(c || '').replace(/[^0-9]/g, ''), 10)));
+                        // 일반적으로 회차는 앞쪽 열, 당첨번호 7개는 뒤쪽 연속 열에 위치
+                        let foundRound = null;
+                        for (let i = 0; i < Math.min(4, nums.length); i++) {
+                            if (!isNaN(nums[i]) && nums[i] >= 1 && nums[i] <= 5000) { foundRound = nums[i]; break; }
+                        }
+                        if (!foundRound) continue;
+
+                        // 뒤에서부터 유효한 1~45 숫자 7개 연속 구간 찾기
+                        let seven = null;
+                        for (let i = nums.length - 7; i >= 1; i--) {
+                            const slice = nums.slice(i, i + 7);
+                            if (slice.every(v => !isNaN(v) && v >= 1 && v <= 45) && new Set(slice).size === 7) {
+                                seven = slice;
+                                break;
+                            }
+                        }
+                        if (seven) {
+                            const winnersStr = typeof row[3] === 'string' && row[3].includes('명') ? row[3] : '-';
+                            const prizeStr = typeof row[4] === 'string' && row[4].includes('원') ? row[4] : '-';
+                            parsedDraws.push({
+                                round: foundRound,
+                                main: seven.slice(0, 6).sort((a, b) => a - b),
+                                bonus: seven[6],
+                                winners: winnersStr,
+                                prize: prizeStr
+                            });
+                        }
+                    }
+
+                    if (parsedDraws.length < 10) {
+                        return showToast('유효한 로또 당첨번호 행을 찾지 못했습니다. 엑셀 형식을 확인해 주세요.', 'error');
+                    }
+
+                    // 회차 오름차순 정렬 및 중복 제거
+                    const uniqMap = new Map();
+                    parsedDraws.forEach(d => uniqMap.set(d.round, d));
+                    const draws = [...uniqMap.values()].sort((a, b) => a.round - b.round);
+
+                    recomputeAllStatsFromDraws(draws);
+                    showToast(`${draws.length}개 회차(최신 ${DATA.latestRound}회) 데이터로 전체 통계가 업데이트되었습니다!`, 'success');
+                } catch (err) {
+                    console.error(err);
+                    showToast('엑셀 파일 분석 중 오류가 발생했습니다.', 'error');
+                }
+                event.target.value = '';
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        function recomputeAllStatsFromDraws(draws) {
+            const nTotal = draws.length;
+            const latest = draws[nTotal - 1];
+
+            DATA.latestRound = latest.round;
+            DATA.latestNums = [...latest.main];
+            DATA.latestBonus = latest.bonus;
+            DATA.totalDraws = nTotal;
+
+            const freqAll = Array(45).fill(0);
+            const freqBonus = Array(45).fill(0);
+            const freq100 = Array(45).fill(0);
+            const freq50 = Array(45).fill(0);
+            const lastIdx = Array(45).fill(-1);
+            const sections = [0, 0, 0, 0, 0];
+            const sumHist = [0, 0, 0, 0, 0, 0, 0, 0];
+            const oddDist = [0, 0, 0, 0, 0, 0, 0];
+            const lowDist = [0, 0, 0, 0, 0, 0, 0];
+            const acDist = {};
+            const pairMap = new Map();
+
+            // 마르코프 전이 계산용
+            const latestSet = new Set(latest.main);
+            const transScore = Array(45).fill(0);
+
+            draws.forEach((d, idx) => {
+                const is100 = idx >= nTotal - 100;
+                const is50 = idx >= nTotal - 50;
+
+                d.main.forEach(n => {
+                    freqAll[n - 1]++;
+                    if (is100) freq100[n - 1]++;
+                    if (is50) freq50[n - 1]++;
+                    lastIdx[n - 1] = idx;
+                    if (n <= 10) sections[0]++;
+                    else if (n <= 20) sections[1]++;
+                    else if (n <= 30) sections[2]++;
+                    else if (n <= 40) sections[3]++;
+                    else sections[4]++;
+                });
+                freqBonus[d.bonus - 1]++;
+
+                // 쌍 카운트
+                for (let i = 0; i < 6; i++) {
+                    for (let j = i + 1; j < 6; j++) {
+                        const key = `${d.main[i]}-${d.main[j]}`;
+                        pairMap.set(key, (pairMap.get(key) || 0) + 1);
+                    }
+                }
+
+                // 마르코프 전이 (이전 회차에 latestNums 중 하나가 있었을 때 다음 회차에 나온 번호 가산)
+                if (idx < nTotal - 1) {
+                    const overlap = d.main.filter(n => latestSet.has(n)).length;
+                    if (overlap > 0) {
+                        draws[idx + 1].main.forEach(nextN => { transScore[nextN - 1] += overlap; });
+                    }
+                }
+
+                const st = analyzeCombo(d.main);
+                oddDist[st.odd]++;
+                lowDist[st.low]++;
+                acDist[st.ac] = (acDist[st.ac] || 0) + 1;
+
+                if (st.sum < 80) sumHist[0]++;
+                else if (st.sum < 100) sumHist[1]++;
+                else if (st.sum < 120) sumHist[2]++;
+                else if (st.sum < 140) sumHist[3]++;
+                else if (st.sum < 160) sumHist[4]++;
+                else if (st.sum < 180) sumHist[5]++;
+                else if (st.sum < 200) sumHist[6]++;
+                else sumHist[7]++;
+            });
+
+            DATA.freqAll = freqAll;
+            DATA.freqBonus = freqBonus;
+            DATA.freq100 = freq100;
+            DATA.freq50 = freq50;
+            DATA.gaps = lastIdx.map(i => (i === -1 ? nTotal : (nTotal - 1 - i)));
+            DATA.transScore = transScore;
+            DATA.sections = sections;
+            DATA.sumHist = sumHist;
+            DATA.oddDist = oddDist;
+            DATA.lowDist = lowDist;
+            DATA.acDist = acDist;
+            DATA.topPairs = [...pairMap.entries()]
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 12)
+                .map(([k, v]) => [...k.split('-').map(Number), v]);
+            DATA.recent20 = draws.slice(-20).reverse().map(d => [d.round, ...d.main, d.bonus, d.winners, d.prize]);
+
+            // 전체 UI 갱신
+            renderHeaderAndKPI();
+            renderTop10Weights();
+            generatePredictions();
+            renderDashboardCharts();
+            renderDashboardCards();
+            renderAnalyzer();
+            renderRecentHistory();
+        }
+
+        // ===================================================================
+        // 11. 초기화
+        // ===================================================================
+        window.addEventListener('DOMContentLoaded', () => {
+            loadVault();
+            renderHeaderAndKPI();
+            setGameCount(5);
+            renderPredGrid();
+            selectStrategy('balanced');
+            generatePredictions();
+            switchTab('predictor');
+        });
+    </script>
+</body>
+</html>
